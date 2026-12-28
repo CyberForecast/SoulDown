@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """SoulDown 2.0 - by S3RGI09. Interface; the engine lives in souldown_core.py."""
 import math
+import os
 import shutil
+import subprocess
 import sys
+import tempfile
 import threading
 import time
+import traceback
 from pathlib import Path
 
 from PyQt6.QtCore import (QLocale, QPointF, QRectF, QSettings, QStandardPaths, Qt, QTimer, QUrl,
                           pyqtSignal)
-from PyQt6.QtGui import QColor, QDesktopServices, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QFileDialog, QFrame,
                              QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                              QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
@@ -17,6 +21,10 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QFileDialog,
 import souldown_core as core
 
 VERSION = '2.0'
+
+# In the downloadable version everything lives in one folder, ffmpeg included.
+BUNDLE = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else None
+ICON = BUNDLE / 'icon.png' if BUNDLE else Path(__file__).parent / 'installer' / 'icon.png'
 
 SPANISH = {
     'Paste a YouTube link: song, album or playlist':
@@ -53,6 +61,8 @@ SPANISH = {
         'Falta ffmpeg. SoulDown lo necesita para convertir los archivos.',
     'Downloads are still running': 'Hay descargas en curso',
     'If you quit now they will be cancelled.': 'Si sales ahora se cancelarán.',
+    'YouTube refused the download. Retry; if it persists, get the latest SoulDown.':
+        'YouTube ha rechazado la descarga. Reintenta; si sigue igual, baja el último SoulDown.',
     'Quit': 'Salir', 'Keep downloading': 'Seguir descargando',
     'YouTube refused the download. Retry; if it persists, update yt-dlp.':
         'YouTube ha rechazado la descarga. Reintenta; si sigue igual, actualiza yt-dlp.',
@@ -323,6 +333,9 @@ class Row(QFrame):
     def describe(self):
         job = self.job
         if job.status == core.ERROR:
+            if '403' in job.error and BUNDLE:
+                return tr('YouTube refused the download. Retry; if it persists, '
+                          'get the latest SoulDown.')
             if '403' in job.error:
                 return tr('YouTube refused the download. Retry; if it persists, update yt-dlp.')
             return job.error
@@ -744,12 +757,60 @@ class MainWindow(QWidget):
         event.accept()
 
 
+def use_bundle():
+    """Make the packaged ffmpeg and Deno the ones that the program finds."""
+    os.environ['PATH'] = str(BUNDLE / 'bin') + os.pathsep + os.environ.get('PATH', '')
+    if sys.platform.startswith('linux'):
+        # Other programs (the file manager) must not load our libraries.
+        original = os.environ.pop('LD_LIBRARY_PATH_ORIG', None)
+        os.environ.pop('LD_LIBRARY_PATH', None)
+        if original:
+            os.environ['LD_LIBRARY_PATH'] = original
+
+
+def self_test(report):
+    """Check a packaged build from the inside (see installer/build.py)."""
+    try:
+        for tool in ('ffmpeg', 'ffprobe', 'deno'):
+            assert Path(shutil.which(tool)).parent == BUNDLE / 'bin', tool
+        script = subprocess.run(['deno', 'eval', 'console.log(6 * 7)'], capture_output=True,
+                                text=True, check=True, creationflags=core.NO_WINDOW)
+        assert script.stdout.strip() == '42', script.stdout
+        import yt_dlp_ejs
+        with core.yt_dlp.YoutubeDL(core.base_options()) as ydl:
+            assert ydl.urlopen('https://www.youtube.com/robots.txt').status == 200
+        meta = {'title': 'T', 'artist': 'A', 'album': 'B', 'track': 1}
+        with tempfile.TemporaryDirectory() as temp:
+            for ext in core.FORMATS[core.AUDIO]:
+                path = Path(temp) / f'test.{ext}'
+                core.run_ffmpeg(['-f', 'lavfi', '-i', 'sine=duration=1',
+                                 *core.audio_args(ext, '320', ''), path], core.Attempt())
+                core.write_tags(path, ext, meta, b'x')
+            settings = QSettings(temp + '/s.ini', QSettings.Format.IniFormat)
+            window = MainWindow(settings=settings)
+            window.show()
+            QApplication.processEvents()
+            assert not window.grab().isNull() and not QIcon(str(ICON)).isNull()
+            window.close()
+        text = (f'OK SoulDown {VERSION}, yt-dlp {core.yt_dlp.version.__version__}, '
+                f'yt-dlp-ejs {yt_dlp_ejs.version}')
+    except Exception:
+        text = 'FAILED\n' + traceback.format_exc()
+    Path(report).write_text(text, encoding='utf-8')
+    return 0 if text.startswith('OK') else 1
+
+
 def main():
+    if BUNDLE:
+        use_bundle()
     app = QApplication(sys.argv)
     app.setApplicationName('SoulDown')
     app.setApplicationVersion(VERSION)
     app.setDesktopFileName('souldown')
     app.setStyle('Fusion')
+    app.setWindowIcon(QIcon(str(ICON)))
+    if BUNDLE and os.environ.get('SOULDOWN_SELF_TEST'):
+        return self_test(os.environ['SOULDOWN_SELF_TEST'])
     window = MainWindow()
     window.show()
     return app.exec()

@@ -9,6 +9,10 @@
 
 ![SoulDown 2.0](docs/screenshot.png)
 
+## Download
+
+**[Get SoulDown for Windows, macOS and Linux](https://github.com/CyberForecast/SoulDown/releases/latest)**. Nothing else to install: ffmpeg and everything it needs is included. The release page explains how to open it on each system.
+
 ## Main Features
 
 - **One link is enough**: paste (or drop) a song, album or playlist and every song appears in the queue. Remove the ones you do not want.
@@ -21,13 +25,13 @@
 
 At the highest quality, M4A and Opus keep the original audio untouched when YouTube already provides that codec. Opus is capped at 256 kbps.
 
-## Requirements
+## Run from source
+
+You need:
 
 - Linux, Windows or macOS with **Python 3.10** or higher.
 - **[ffmpeg](https://ffmpeg.org/download.html)** (with ffprobe) in the `PATH`.
 - **[Deno](https://deno.com/)** or **Node.js**, which yt-dlp needs for some YouTube formats.
-
-## Installation
 
 ```bash
 git clone https://github.com/CyberForecast/SoulDown.git
@@ -45,6 +49,8 @@ On Windows, use `.venv\Scripts\pip` and `.venv\Scripts\python`.
 .venv/bin/pip install -U "yt-dlp[default]"
 ```
 
+If you use the downloadable version, get the latest release instead.
+
 ## Development
 
 `souldown_core.py` is the engine (no interface code) and `souldown.py` is the interface. The tests use a local server and need no internet:
@@ -52,6 +58,8 @@ On Windows, use `.venv\Scripts\pip` and `.venv\Scripts\python`.
 ```bash
 .venv/bin/python -m unittest
 ```
+
+`installer/build.py` builds the package of the current system. GitHub builds all of them, always with the newest yt-dlp, and publishes a release when a `v*` tag is pushed.
 
 >[!warning]  
 >This tool can be used for copyright infringement and piracy.  
