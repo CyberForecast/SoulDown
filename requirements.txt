@@ -1,3 +1,3 @@
-yt_dlp
-mutagen
-requests
+yt-dlp[default]>=2026.12.12
+mutagen>=1.47
+PyQt6>=6.5

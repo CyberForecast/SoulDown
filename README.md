@@ -1,58 +1,57 @@
-![Version](https://img.shields.io/badge/version-Stable1.0-green)  
+![Version](https://img.shields.io/badge/version-2.0-green)  
 ![by](https://img.shields.io/badge/by-S3RGI09-blue)  
 ![License](https://img.shields.io/badge/license-AGPLv3-purple)  
 
 # SoulDown - S3RGI09  
 <img src="https://github.com/user-attachments/assets/6e1c5313-af7a-4a8e-9ef2-52825c9e577d" alt="souldown" width="200">  
 
-**SoulDown** is a Python desktop application that allows you to download full albums or individual songs from YouTube. It offers audio quality options and automatically organizes downloads into structured folders by artist and album. Additionally, it lets you manage a download queue with individual and total progress tracking.  
+**SoulDown** is a desktop application to download songs, full albums and videos from YouTube, organized into folders by artist and album.
 
-**You can access the website [here](https://s3rgi09.github.io/SoulDown/)**  
+![SoulDown 2.0](docs/screenshot.png)
 
-![SoulDown Linux](https://github.com/user-attachments/assets/c7661cc5-9ddf-4a38-851e-894079fc8d11)
+## Main Features
 
+- **One link is enough**: paste (or drop) a song, album or playlist and every song appears in the queue. Remove the ones you do not want.
+- **Real progress**: the blue bar is the data actually received, video and audio together, with size and speed. The green bar is the conversion, as measured by ffmpeg.
+- **Audio**: MP3, M4A (AAC) or Opus at 320, 128 or 96 kbps, with title, artist, album and square cover art.
+- **Video**: MP4 or AVI at 360p, 720p, 1080p or the best available.
+- **Queue control**: two downloads at a time; stop, resume, cancel or retry each one, and add more while it is running.
+- **Automatic organization**: `Artist/Album/Song.mp3` (`Artist/Song.mp3` if there is no album). Existing files are never overwritten.
+- **English and Spanish**, following the system language.
 
-## Main Features  
+At the highest quality, M4A and Opus keep the original audio untouched when YouTube already provides that codec. Opus is capped at 256 kbps.
 
-- **Full album downloads**: Enter a YouTube playlist or album URL to download all songs.  
-- **Individual song downloads**: Select specific songs from an album to download.  
-- **Audio quality options**: Choose between low (96kbps), medium (128kbps), and high quality (320kbps).  
-- **Automatic organization**: Songs are saved in a structured folder format `Artist/Album/Song.mp3`.  
-- **Cover art download**: Automatically downloads and assigns album covers to each song.  
-- **Download queue management**: Add multiple albums to a queue and download them sequentially.  
-- **Progress bars**: View both individual and total queue download progress.  
-- **Customizable interface**: A graphical interface with a blue and black theme for a visually pleasant experience.
-- **Download video**: Allows you to download video in `MP4` or `AVI` at different qualities.
-## System Requirements  
+## Requirements
 
-- **Operating System**: Windows, macOS, or Linux with Python 3.x support.  
-- **Python**: Version 3.6 or higher.  
-- **Dependencies**: Required libraries are listed in the `requirements.txt` file.  
+- Linux, Windows or macOS with **Python 3.10** or higher.
+- **[ffmpeg](https://ffmpeg.org/download.html)** (with ffprobe) in the `PATH`.
+- **[Deno](https://deno.com/)** or **Node.js**, which yt-dlp needs for some YouTube formats.
 
-## Installation  
+## Installation
 
-1. **Clone or download the repository**: Get the SoulDown source code from the official repository.  
-2. **Navigate to the project directory**:  
-   - Open a terminal or command prompt.  
-   - Go to the directory where the project is located.  
-3. **Install dependencies**:  
-   - Make sure `pip` is installed.  
-   - Run `pip install -r requirements.txt` to install all necessary dependencies.  
+```bash
+git clone https://github.com/CyberForecast/SoulDown.git
+cd SoulDown
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python souldown.py
+```
 
-## Usage  
+On Windows, use `.venv\Scripts\pip` and `.venv\Scripts\python`.
 
-1. **Run the application**:  
-   - In the terminal, inside the project directory, run `python souldown.py`.  
-2. **Add an album to the queue**:  
-   - In the graphical interface, enter the YouTube album or playlist URL in the designated field.  
-   - Select the desired audio quality.  
-   - Click "Add to Queue" to add the album to the pending downloads list.  
-3. **Manage the queue**:  
-   - View the queued albums in the designated section.  
-   - Reorder the list by dragging items as needed.  
-4. **Download the queue**:  
-   - Click "Download Queue" to start downloading.  
-   - Monitor the progress bars for individual and total queue download tracking.  
+**If downloads start failing with error 403**, YouTube has probably changed something. Update yt-dlp:
+
+```bash
+.venv/bin/pip install -U "yt-dlp[default]"
+```
+
+## Development
+
+`souldown_core.py` is the engine (no interface code) and `souldown.py` is the interface. The tests use a local server and need no internet:
+
+```bash
+.venv/bin/python -m unittest
+```
 
 >[!warning]  
 >This tool can be used for copyright infringement and piracy.  
